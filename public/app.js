@@ -305,7 +305,7 @@ function viewTransactions() {
       </div>
       <div class="table-wrap">
         <table class="table txc">
-          <thead><tr><th scope="col">Manager</th><th scope="col" class="num">Trades</th><th scope="col" class="num">Waiver claims</th><th scope="col" class="num">Free-agent moves</th><th scope="col" class="num">Total</th><th scope="col" class="num hide-sm">Latest move</th></tr></thead>
+          <thead><tr><th scope="col">Manager</th><th scope="col" class="num">Trades</th><th scope="col" class="num"><span class="lg">Waiver claims</span><span class="sm">Waivers</span></th><th scope="col" class="num"><span class="lg">Free-agent moves</span><abbr class="sm" title="Free-agent moves">FA</abbr></th><th scope="col" class="num">Total</th><th scope="col" class="num hide-sm">Latest move</th></tr></thead>
           <tbody>
             ${rows
               .map(
@@ -438,6 +438,10 @@ function render() {
   document.querySelectorAll('[data-tab]').forEach((a) => (a.dataset.tab === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   if (!D) return;
   view.innerHTML = VIEWS[name]();
+  // Keep the chosen week in view on narrow screens.
+  const strip = view.querySelector('.weeks');
+  const on = strip && strip.querySelector('.wk.on');
+  if (on) strip.scrollLeft = Math.max(0, on.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2);
 }
 
 window.addEventListener('hashchange', () => { render(); window.scrollTo({ top: 0 }); });
