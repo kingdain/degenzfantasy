@@ -90,9 +90,12 @@ function bracketBlock(s, rows) {
     const t = wk && wk.teams.find((x) => x.rosterId === rid);
     return t ? t.points : null;
   };
+  const semis = games.filter((g) => g.r === maxR - 1 && g.p == null);
   const label = (g) => {
     const a = g.t1 ? seed[g.t1] : null, b = g.t2 ? seed[g.t2] : null;
-    return a && b ? `${a} v ${b}` : `game ${g.m}`;
+    if (a && b) return `${Math.min(a, b)} v ${Math.max(a, b)}`;
+    const i = semis.indexOf(g);
+    return i >= 0 ? `semifinal ${i + 1}` : `game ${g.m}`;
   };
   const slot = (g, side) => {
     const rid = g[side];
@@ -107,7 +110,11 @@ function bracketBlock(s, rows) {
     const res = g.w ? (g.w === rid ? ' won' : ' lost') : '';
     return `<div class="bt${res}"><span class="bt-seed">${seed[rid] || ''}</span><span class="bt-name">${esc(t.team)}</span><span class="bt-pts">${p == null ? '' : n2(p)}</span></div>`;
   };
-  const game = (g) => `<div class="bg">${g.p === 3 ? '<p class="bg-label">Third place</p>' : g.p === 1 ? '<p class="bg-label champ">Championship</p>' : ''}${slot(g, 't1')}${slot(g, 't2')}</div>`;
+  const game = (g) => {
+    const swap = g.t1 && g.t2 && (seed[g.t2] || 99) < (seed[g.t1] || 99);
+    const [x, y] = swap ? ['t2', 't1'] : ['t1', 't2'];
+    return `<div class="bg">${g.p === 3 ? '<p class="bg-label">Third place</p>' : g.p === 1 ? '<p class="bg-label champ">Championship</p>' : ''}${slot(g, x)}${slot(g, y)}</div>`;
+  };
   const cols = [];
   for (let r = 1; r <= maxR; r++) {
     let list = games.filter((g) => g.r === r);
