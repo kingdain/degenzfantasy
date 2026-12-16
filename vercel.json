@@ -1,0 +1,7 @@
+{
+  "framework": null,
+  "installCommand": "echo no-install",
+  "buildCommand": "echo static-site",
+  "outputDirectory": "public",
+  "functions": { "api/league.js": { "maxDuration": 60 } }
+}
