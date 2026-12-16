@@ -30,7 +30,7 @@ button, select { font: inherit; color: inherit; }
 /* header */
 .top { padding-top: env(safe-area-inset-top, 0px); }
 .top-inner { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-top: .9rem; }
-.brand { text-decoration: none; display: flex; align-items: baseline; gap: .5rem; }
+.brand { text-decoration: none; display: flex; align-items: baseline; gap: .5rem; min-width: 0; }
 .brand-name { font-family: var(--display); font-weight: 900; font-stretch: 150%; font-size: clamp(1.5rem, 5vw, 2.1rem); letter-spacing: -.01em; line-height: 1; color: var(--lights); }
 .brand-sub { font-family: var(--display); font-stretch: 70%; font-weight: 600; font-size: 1.05rem; color: var(--slate); }
 .status { margin: 0; font-size: .85rem; color: var(--slate); text-align: right; }
@@ -217,7 +217,13 @@ h2 { font-family: var(--display); font-weight: 800; font-stretch: 110%; font-siz
   .table th { padding: .45rem .35rem; }
   .table td { padding: .55rem .35rem; }
   .team-cell { gap: .5rem; }
-  .txc .av { width: 28px; height: 28px; }
+  .brand-name { font-size: 1.45rem; white-space: nowrap; }
+  .brand-sub { font-size: .95rem; }
+  .status { white-space: normal; }
+  .txc .av { display: none; }
+  .txc td, .txc th { padding-inline: .3rem; }
+  .txc .team-name { overflow-wrap: normal; word-break: normal; }
+  .rec-row.first .rec-pts { font-size: 1.6rem; }
   .wk { min-width: 2.75rem; height: 2.75rem; }
   .side { padding: .55rem .75rem; }
   .score { font-size: 1.3rem; }
