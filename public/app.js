@@ -44,6 +44,7 @@ function viewStandings() {
       <p class="hero-season">${esc(s.season)} season</p>
       <h1 class="hero-title">${inPlayoffs ? `Regular season is done. ${s.playoffTeams} teams are still playing for the money.` : `Week ${esc(D.nflState.week)} of the ${esc(s.season)} race`}</h1>
     </section>
+    ${showBracket(s) ? bracketBlock(s, rows) : ''}
     ${payoutsBlock()}
     <section class="block">
       <div class="block-head"><h2>Standings</h2><p class="hint">Top ${s.playoffTeams} make the playoffs. Ties go to points for.</p></div>
@@ -67,6 +68,64 @@ function viewStandings() {
         </table>
       </div>
     </section>`;
+}
+
+// Bracket shows from the first playoff week through NFL week 18, then the page goes back to normal.
+function showBracket(s) {
+  const wk = Number(D.nflState.week);
+  return String(D.nflState.season) === String(s.season) && D.nflState.seasonType === 'regular' && wk >= s.playoffStart && wk <= 18 && (s.bracket || []).length > 0;
+}
+
+function bracketBlock(s, rows) {
+  const seed = Object.fromEntries(rows.map((t, i) => [t.rosterId, i + 1]));
+  const games = s.bracket.filter((g) => g.p == null || g.p === 1 || g.p === 3);
+  const byM = Object.fromEntries(s.bracket.map((g) => [g.m, g]));
+  const maxR = Math.max(...games.map((g) => g.r));
+  const weekOf = (r) => s.playoffStart + r - 1;
+  const liveWeek = Number(D.nflState.week);
+  const pointsFor = (rid, r) => {
+    const w = weekOf(r);
+    if (w > Math.max(s.lastScored, liveWeek)) return null;
+    const wk = s.weeks.find((x) => x.week === w);
+    const t = wk && wk.teams.find((x) => x.rosterId === rid);
+    return t ? t.points : null;
+  };
+  const label = (g) => {
+    const a = g.t1 ? seed[g.t1] : null, b = g.t2 ? seed[g.t2] : null;
+    return a && b ? `${a} v ${b}` : `game ${g.m}`;
+  };
+  const slot = (g, side) => {
+    const rid = g[side];
+    const from = g[side + 'From'];
+    if (!rid) {
+      const src = from && byM[from.w ?? from.l];
+      const txt = src ? `${from.w != null ? 'Winner' : 'Loser'} of ${label(src)}` : 'To be decided';
+      return `<div class="bt tbd"><span class="bt-seed"></span><span class="bt-name">${esc(txt)}</span><span class="bt-pts"></span></div>`;
+    }
+    const t = teamIn(s, rid);
+    const p = pointsFor(rid, g.r);
+    const res = g.w ? (g.w === rid ? ' won' : ' lost') : '';
+    return `<div class="bt${res}"><span class="bt-seed">${seed[rid] || ''}</span><span class="bt-name">${esc(t.team)}</span><span class="bt-pts">${p == null ? '' : n2(p)}</span></div>`;
+  };
+  const game = (g) => `<div class="bg">${g.p === 3 ? '<p class="bg-label">Third place</p>' : g.p === 1 ? '<p class="bg-label champ">Championship</p>' : ''}${slot(g, 't1')}${slot(g, 't2')}</div>`;
+  const cols = [];
+  for (let r = 1; r <= maxR; r++) {
+    let list = games.filter((g) => g.r === r);
+    if (r === maxR) list = list.sort((a, b) => (a.p === 1 ? -1 : b.p === 1 ? 1 : 0));
+    let byes = '';
+    if (r === 1) {
+      const inR1 = new Set(list.flatMap((g) => [g.t1, g.t2]));
+      const r2 = games.filter((g) => g.r === 2);
+      const byeTeams = r2.flatMap((g) => [g.t1From ? null : g.t1, g.t2From ? null : g.t2]).filter((x) => x && !inR1.has(x));
+      byes = byeTeams.map((rid) => `<div class="bg bye"><div class="bt"><span class="bt-seed">${seed[rid] || ''}</span><span class="bt-name">${esc(teamIn(s, rid).team)}</span><span class="bt-pts">Bye</span></div></div>`).join('');
+    }
+    const title = r === maxR ? 'Final' : r === maxR - 1 ? 'Semifinals' : 'First round';
+    cols.push(`<div class="bcol"><h3>${title}<span>Week ${weekOf(r)}${weekOf(r) === liveWeek ? ', this week' : ''}</span></h3>${byes}${list.map(game).join('')}</div>`);
+  }
+  return `<section class="block">
+    <div class="block-head"><h2>Playoff bracket</h2><p class="hint">Seeds from the final standings. Scores update live.</p></div>
+    <div class="bracket">${cols.join('')}</div>
+  </section>`;
 }
 
 function form(str) {

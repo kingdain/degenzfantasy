@@ -187,3 +187,20 @@ h2 { font-family: var(--display); font-weight: 800; font-stretch: 110%; font-siz
   .lineups { font-size: .8rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* playoff bracket */
+.bracket { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 1rem; overflow-x: auto; padding-bottom: .5rem; }
+.bcol { display: flex; flex-direction: column; justify-content: space-around; gap: .75rem; }
+.bcol h3 { margin: 0; font-family: var(--display); font-stretch: 110%; font-weight: 800; font-size: 1.1rem; display: flex; flex-direction: column; }
+.bcol h3 span { font-family: var(--body); font-stretch: normal; font-weight: 400; font-size: .82rem; color: var(--slate); }
+.bg { background: var(--night-2); border-radius: 10px; padding: .35rem 0; }
+.bg.bye { background: transparent; border: 1px dashed var(--line); }
+.bg-label { margin: .15rem .75rem .3rem; font-size: .8rem; color: var(--slate); font-weight: 700; }
+.bg-label.champ { color: var(--lights); }
+.bt { display: grid; grid-template-columns: 1.4rem 1fr auto; gap: .5rem; align-items: center; padding: .4rem .75rem; }
+.bt-seed { color: var(--slate); font-size: .8rem; font-variant-numeric: tabular-nums; text-align: right; }
+.bt-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-pts { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--slate); }
+.bt.won .bt-pts { color: var(--lights); }
+.bt.lost .bt-name { color: var(--slate); font-weight: 400; }
+.bt.tbd .bt-name { color: var(--slate); font-weight: 400; font-style: italic; }
