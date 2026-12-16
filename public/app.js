@@ -196,10 +196,12 @@ function playoffMatchups(s, wk, weeks, final) {
     const names = [g.t1, g.t2].filter(Boolean).map((rid) => teamIn(s, rid).team);
     return names.length === 2 ? names.join(' v ') : `game ${g.m}`;
   };
-  const slot = (g, side) => {
+  const tb = s.losersBracket || [];
+  const tbByM = Object.fromEntries(tb.map((g) => [g.m, g]));
+  const slot = (g, side, map = byM) => {
     if (g[side]) return entry(g[side]);
     const from = g[side + 'From'];
-    const src = from && byM[from.w ?? from.l];
+    const src = from && map[from.w ?? from.l];
     const tbd = src ? `${from.w != null ? 'Winner' : 'Loser'} of ${gameName(src)}` : 'To be decided';
     return { rosterId: null, tbd, points: 0, starters: [], starterPoints: [] };
   };
@@ -209,10 +211,17 @@ function playoffMatchups(s, wk, weeks, final) {
   if (r === 1) {
     byes = s.bracket.filter((g) => g.r === 2).flatMap((g) => [g.t1From ? null : g.t1, g.t2From ? null : g.t2]).filter((x) => x && !inGames.has(x));
   }
-  const inBracket = new Set(s.bracket.flatMap((g) => [g.t1, g.t2, g.w, g.l]).filter(Boolean));
-  const undecided = games.some((g) => !g.t1 || !g.t2);
-  const out = s.teams.filter((t) => !inGames.has(t.rosterId) && !byes.includes(t.rosterId) && !(undecided && inBracket.has(t.rosterId))).map((t) => t.team);
-  const outLabel = r === 1 || undecided ? 'Out of the playoffs' : 'No game this week';
+  // Toilet Bowl: Sleeper's losers bracket for the teams that missed the playoffs.
+  const tbGames = tb.filter((g) => g.r === r).sort((a, b) => (a.p ?? 0) - (b.p ?? 0) || a.m - b.m);
+  const tbMaxR = tb.length ? Math.max(...tb.map((g) => g.r)) : 0;
+  const tbIn = new Set(tbGames.flatMap((g) => [g.t1, g.t2]).filter(Boolean));
+  const tbByes = r === 1 ? tb.filter((g) => g.r === 2).flatMap((g) => [g.t1From ? null : g.t1, g.t2From ? null : g.t2]).filter((x) => x && !tbIn.has(x)) : [];
+  const tbLabel = (g) => g.p === 1 || (r === tbMaxR && g.p == null) ? 'Final' : g.p ? 'Placement game' : r === tbMaxR - 1 ? 'Semifinal' : 'First round';
+  const tbCards = tbGames.map((g) => matchupCard(s, wk, [slot(g, 't1', tbByM), slot(g, 't2', tbByM)], final, tbLabel(g), `${s.season}-${wk.week}-t${g.m}`)).join('');
+  const inBracket = new Set([...s.bracket, ...tb].flatMap((g) => [g.t1, g.t2, g.w, g.l]).filter(Boolean));
+  const undecided = [...games, ...tbGames].some((g) => !g.t1 || !g.t2);
+  const out = s.teams.filter((t) => !inGames.has(t.rosterId) && !byes.includes(t.rosterId) && !tbIn.has(t.rosterId) && !tbByes.includes(t.rosterId) && !(undecided && inBracket.has(t.rosterId))).map((t) => t.team);
+  const outLabel = (r === 1 || undecided) && !tb.length ? 'Out of the playoffs' : 'No game this week';
   const cards = games.map((g) => matchupCard(s, wk, [slot(g, 't1'), slot(g, 't2')], final, label(g), `${s.season}-${wk.week}-b${g.m}`)).join('');
   const roundName = r === maxR ? 'Final round' : r === maxR - 1 ? 'Semifinals' : 'First round';
   return `
@@ -221,6 +230,8 @@ function playoffMatchups(s, wk, weeks, final) {
       ${weekStrip(s, weeks)}
       <div class="matchups">${cards || '<p class="hint">No playoff games this week.</p>'}</div>
       ${byes.length ? `<p class="hint resting">Bye this week: ${byes.map((rid) => esc(teamIn(s, rid).team)).join(', ')}.</p>` : ''}
+      ${tbCards ? `<h3 class="tb-head">Toilet Bowl</h3><div class="matchups">${tbCards}</div>` : ''}
+      ${tbByes.length ? `<p class="hint resting">Toilet Bowl bye: ${tbByes.map((rid) => esc(teamIn(s, rid).team)).join(', ')}.</p>` : ''}
       ${out.length ? `<p class="hint resting">${outLabel}: ${out.map(esc).join(', ')}.</p>` : ''}
     </section>`;
 }
