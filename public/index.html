@@ -1,1 +1,44 @@
-<!doctype html><title>Degenz</title><p>Building…
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DE-GEN Z DYNASTY</title>
+  <meta name="description" content="Standings, matchups, power rankings, trades and records for the DE-GEN Z DYNASTY fantasy league.">
+  <meta name="theme-color" content="#161A3D">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#/standings" aria-label="DE-GEN Z DYNASTY home">
+        <span class="brand-name">DE-GEN Z</span>
+        <span class="brand-sub">Dynasty</span>
+      </a>
+      <p class="status" id="status" aria-live="polite">Loading the league</p>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <div class="wrap tabs-inner">
+        <a href="#/standings" data-tab="standings">Standings</a>
+        <a href="#/matchups" data-tab="matchups">Matchups</a>
+        <a href="#/power" data-tab="power">Power rankings</a>
+        <a href="#/transactions" data-tab="transactions">Transactions</a>
+        <a href="#/records" data-tab="records">Records</a>
+        <a href="#/history" data-tab="history">Past winners</a>
+      </div>
+    </nav>
+  </header>
+  <main id="main" class="wrap" tabindex="-1">
+    <div id="view"><p class="loading">Pulling every season from Sleeper. The first load takes a few seconds.</p></div>
+  </main>
+  <footer class="wrap foot">
+    <p>Data from Sleeper, refreshed every minute while this page is open.</p>
+  </footer>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
