@@ -161,17 +161,16 @@ function viewMatchups() {
     ui.week = weeks.includes(live) ? live : weeks[weeks.length - 1];
   }
   const wk = s.weeks.find((w) => w.week === ui.week);
+  const final = ui.week <= s.lastScored;
+  if (wk.playoff && (s.bracket || []).length) return playoffMatchups(s, wk, weeks, final);
   const groups = {};
   for (const t of wk.teams) if (t.matchupId != null) (groups[t.matchupId] ||= []).push(t);
   const pairs = Object.values(groups).sort((a, b) => Math.max(...b.map((t) => t.points)) - Math.max(...a.map((t) => t.points)));
   const resting = wk.teams.filter((t) => t.matchupId == null);
-  const final = ui.week <= s.lastScored;
   return `
     <section class="block">
       <div class="block-head"><h2>Matchups</h2><p class="hint">${wk.playoff ? 'Playoffs. ' : ''}${final ? 'Final scores.' : 'Live scores, updating every minute.'} Tap a matchup to see lineups.</p></div>
-      <div class="weeks" role="tablist" aria-label="Week">
-        ${weeks.map((w) => `<button type="button" role="tab" class="wk${w === ui.week ? ' on' : ''}${s.weeks[w - 1] && s.weeks[w - 1].playoff ? ' po' : ''}" data-week="${w}" aria-selected="${w === ui.week}">${w}</button>`).join('')}
-      </div>
+      ${weekStrip(s, weeks)}
       <div class="matchups">
         ${pairs.map((pair) => matchupCard(s, wk, pair, final)).join('')}
       </div>
@@ -179,16 +178,63 @@ function viewMatchups() {
     </section>`;
 }
 
-function matchupCard(s, wk, pair, final) {
+function weekStrip(s, weeks) {
+  return `<div class="weeks" role="tablist" aria-label="Week">
+        ${weeks.map((w) => `<button type="button" role="tab" class="wk${w === ui.week ? ' on' : ''}${s.weeks[w - 1] && s.weeks[w - 1].playoff ? ' po' : ''}" data-week="${w}" aria-selected="${w === ui.week}">${w}</button>`).join('')}
+      </div>`;
+}
+
+// In playoff weeks Sleeper pairs every team, including teams that are out.
+// Show only the real games from the playoff bracket, plus byes.
+function playoffMatchups(s, wk, weeks, final) {
+  const r = wk.week - s.playoffStart + 1;
+  const byM = Object.fromEntries(s.bracket.map((g) => [g.m, g]));
+  const games = s.bracket.filter((g) => g.r === r).sort((a, b) => (a.p ?? 0) - (b.p ?? 0) || a.m - b.m);
+  const maxR = Math.max(...s.bracket.map((g) => g.r));
+  const entry = (rid) => wk.teams.find((t) => t.rosterId === rid) || { rosterId: rid, points: 0, starters: [], starterPoints: [] };
+  const gameName = (g) => {
+    const names = [g.t1, g.t2].filter(Boolean).map((rid) => teamIn(s, rid).team);
+    return names.length === 2 ? names.join(' v ') : `game ${g.m}`;
+  };
+  const slot = (g, side) => {
+    if (g[side]) return entry(g[side]);
+    const from = g[side + 'From'];
+    const src = from && byM[from.w ?? from.l];
+    const tbd = src ? `${from.w != null ? 'Winner' : 'Loser'} of ${gameName(src)}` : 'To be decided';
+    return { rosterId: null, tbd, points: 0, starters: [], starterPoints: [] };
+  };
+  const label = (g) => g.p === 1 ? 'Championship' : g.p === 3 ? 'Third place' : g.p === 5 ? 'Fifth place' : r === maxR - 1 ? 'Semifinal' : r === 1 ? 'First round' : '';
+  const inGames = new Set(games.flatMap((g) => [g.t1, g.t2]).filter(Boolean));
+  let byes = [];
+  if (r === 1) {
+    byes = s.bracket.filter((g) => g.r === 2).flatMap((g) => [g.t1From ? null : g.t1, g.t2From ? null : g.t2]).filter((x) => x && !inGames.has(x));
+  }
+  const inBracket = new Set(s.bracket.flatMap((g) => [g.t1, g.t2, g.w, g.l]).filter(Boolean));
+  const undecided = games.some((g) => !g.t1 || !g.t2);
+  const out = s.teams.filter((t) => !inGames.has(t.rosterId) && !byes.includes(t.rosterId) && !(undecided && inBracket.has(t.rosterId))).map((t) => t.team);
+  const outLabel = r === 1 || undecided ? 'Out of the playoffs' : 'No game this week';
+  const cards = games.map((g) => matchupCard(s, wk, [slot(g, 't1'), slot(g, 't2')], final, label(g), `${s.season}-${wk.week}-b${g.m}`)).join('');
+  const roundName = r === maxR ? 'Final round' : r === maxR - 1 ? 'Semifinals' : 'First round';
+  return `
+    <section class="block">
+      <div class="block-head"><h2>Matchups</h2><p class="hint">Playoffs, ${roundName.toLowerCase()}. ${final ? 'Final scores.' : 'Live scores, updating every minute.'} Tap a matchup to see lineups.</p></div>
+      ${weekStrip(s, weeks)}
+      <div class="matchups">${cards || '<p class="hint">No playoff games this week.</p>'}</div>
+      ${byes.length ? `<p class="hint resting">Bye this week: ${byes.map((rid) => esc(teamIn(s, rid).team)).join(', ')}.</p>` : ''}
+      ${out.length ? `<p class="hint resting">${outLabel}: ${out.map(esc).join(', ')}.</p>` : ''}
+    </section>`;
+}
+
+function matchupCard(s, wk, pair, final, label = '', keyOverride = '') {
   const [a, b] = pair.length === 2 ? pair : [pair[0], { rosterId: null, points: 0, starters: [], starterPoints: [] }];
-  const key = `${s.season}-${wk.week}-${a.matchupId}`;
+  const key = keyOverride || `${s.season}-${wk.week}-${a.matchupId}`;
   const open = ui.open.has(key);
   const win = a.points === b.points ? 0 : a.points > b.points ? 1 : 2;
   const side = (t, isWin) => {
-    const tm = t.rosterId ? teamIn(s, t.rosterId) : { team: 'Bye' };
+    const tm = t.rosterId ? teamIn(s, t.rosterId) : { team: t.tbd || 'Bye' };
     return `<div class="side${isWin ? ' win' : ''}">${t.rosterId ? avatar(tm.ownerId) : ''}<div class="side-name"><span class="team-name">${esc(tm.team)}</span><span class="mgr">${tm.wins != null ? record(tm) : ''}</span></div><span class="score">${n2(t.points)}</span></div>`;
   };
-  return `<article class="mcard${open ? ' open' : ''}">
+  return `<article class="mcard${open ? ' open' : ''}">${label ? `<p class="mlabel">${esc(label)}</p>` : ''}
     <button type="button" class="mcard-head" data-open="${esc(key)}" aria-expanded="${open}">
       ${side(a, final && win === 1)}${side(b, final && win === 2)}
     </button>
