@@ -230,7 +230,7 @@ function playoffMatchups(s, wk, weeks, final) {
       ${weekStrip(s, weeks)}
       <div class="matchups">${cards || '<p class="hint">No playoff games this week.</p>'}</div>
       ${byes.length ? `<p class="hint resting">Bye this week: ${byes.map((rid) => esc(teamIn(s, rid).team)).join(', ')}.</p>` : ''}
-      ${tbCards ? `<h3 class="tb-head">Toilet Bowl</h3><div class="matchups">${tbCards}</div>` : ''}
+      ${tbCards ? `<h3 class="tb-head">Toilet Bowl</h3><p class="hint tb-hint">For the teams that missed the playoffs. On Sleeper the lower score moves on, so the final decides last place.</p><div class="matchups">${tbCards}</div>` : ''}
       ${tbByes.length ? `<p class="hint resting">Toilet Bowl bye: ${tbByes.map((rid) => esc(teamIn(s, rid).team)).join(', ')}.</p>` : ''}
       ${out.length ? `<p class="hint resting">${outLabel}: ${out.map(esc).join(', ')}.</p>` : ''}
     </section>`;
