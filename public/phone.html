@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><title>phone check</title>
+<style>body{margin:0;background:#888;font:14px sans-serif}.g{display:flex;flex-wrap:wrap;gap:12px;padding:12px}figure{margin:0}figcaption{font-weight:700}iframe{border:0;background:#fff;display:block}</style></head><body><div class="g" id="g"></div>
+<script>
+const q=new URLSearchParams(location.search);const w=+q.get('w')||375,h=+q.get('h')||760;
+const routes=(q.get('r')||'standings,matchups,power,transactions,records,history').split(',');
+document.getElementById('g').innerHTML=routes.map(r=>`<figure><figcaption>${r} @ ${w}px</figcaption><iframe src="/#/${r}" width="${w}" height="${h}"></iframe></figure>`).join('');
+</script></body></html>
